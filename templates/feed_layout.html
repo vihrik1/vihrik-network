@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Платформа Вихрика</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #eef2f5; margin: 0; padding-bottom: 80px; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 60px; background: white; display: flex; justify-content: space-around; align-items: center; box-shadow: 0 -4px 12px rgba(0,0,0,0.08); z-index: 1000; }
+        .nav-item { text-decoration: none; color: #666; font-size: 16px; text-align: center; font-weight: bold; flex: 1; padding: 15px 0; }
+        .nav-item.active { color: #007bff; border-top: 3px solid #007bff; padding-top: 12px; }
+
+
+        /* Красивые раздельные посты-карточки */
+        .post { background: white; padding: 20px; border-radius: 12px; margin-bottom: 25px; box-shadow: 0 4px 10px rgba(0,0,0,0.06); border: 1px solid #e1e8ed; }
+        .post-author-box { display: flex; align-items: center; margin-bottom: 12px; text-decoration: none; color: inherit; }
+        .post-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; margin-right: 10px; border: 1px solid #ddd; }
+        .post-author-name { font-weight: bold; color: #007bff; font-size: 15px; }
+        .post-title { font-size: 22px; margin: 5px 0 10px 0; color: #111; font-weight: 700; }
+        .post-content { font-size: 16px; line-height: 1.6; color: #333; white-space: pre-wrap; }
+        .post-img { max-width: 100%; border-radius: 8px; margin-top: 15px; display: block; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+        
+        /* Выделенная кнопка-звезда, которая не сливается */
+        .star-button { 
+            background-color: #f1f3f5; 
+            border: 2px solid #ced4da; 
+            padding: 8px 16px; 
+            border-radius: 25px; 
+            font-size: 15px; 
+            cursor: pointer; 
+            color: #555; 
+            margin-top: 15px; 
+            display: inline-flex; 
+            align-items: center; 
+            font-weight: bold;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .star-button:hover { background-color: #e9ecef; border-color: #adb5bd; }
+        .star-button.active { color: #ff9800; background-color: #fff3e0; border-color: #ffb74d; box-shadow: 0 2px 6px rgba(255,152,0,0.2); }
+        .star-count { margin-left: 6px; color: #212529; }
+
+
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.06); margin-bottom: 25px; border: 1px solid #e1e8ed; }
+        input, textarea { width: 95%; padding: 12px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 6px; font-family: inherit; font-size: 15px; }
+        textarea { height: 120px; resize: none; }
+        .btn { padding: 12px 24px; color: white; background-color: #007bff; border: none; border-radius: 6px; font-weight: bold; font-size: 15px; cursor: pointer; }
+        
+        .profile-card { text-align: center; }
+        .big-avatar { width: 110px; height: 110px; border-radius: 50%; object-fit: cover; border: 3px solid #007bff; margin-bottom: 12px; background: #eee; }
+        .medal-badge { display: inline-block; background: #e3f2fd; color: #0d47a1; padding: 6px 16px; border-radius: 20px; font-weight: bold; font-size: 14px; margin-top: 12px; }
+        .editor-tools { margin-bottom: 8px; }
+        .tool-btn { background: #f1f3f5; border: 1px solid #ced4da; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold; margin-right: 6px; }
+        .stats { display: flex; justify-content: center; gap: 25px; margin: 12px 0; font-weight: bold; color: #495057; font-size: 15px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        
+        <!-- ВКЛАДКА 1: ЛЕНТА -->
+        {% if tab == 'feed' %}
+            <h2>Лента</h2>
+            <div id="posts-container">
+                {% if not posts %}
+                    <p style="text-align: center; color: #777; margin-top: 40px;">В ленте пока нет записей.</p>
+                {% endif %}
+                {% for post in posts %}
+                    <div class="post">
+                        <a href="/user/{{ post.author }}" class="post-author-box">
+                            <img src="{{ url_for('static', filename='uploads/' + post.avatar) }}" class="post-avatar" onerror="this.src='https://placeholder.com'">
+                            <span class="post-author-name">@{{ post.author }}</span>
+                        </a>
+                        <h3 class="post-title">{{ post.title }}</h3>
+                        <div class="post-content">{{ post.content | safe }}</div>
+                        {% if post.image_path %}
+                            <img src="{{ url_for('static', filename='uploads/' + post.image_path) }}" class="post-img">
+                        {% endif %}
+                        <button class="star-button {% if post.user_starred %}active{% endif %}" onclick="toggleStar(this, {{ post.id }})">
+                            ⭐ <span class="star-count">{{ post.stars_count[0] if post.stars_count is iterable else post.stars_count }}</span>
+                        </button>
+                    </div>
+                {% endfor %}
+            </div>
+
+        <!-- ВКЛАДКА 2: СОЗДАТЬ ПОСТ -->
+        {% elif tab == 'create' %}
+            <h2>Создать пост</h2>
+            <div class="card">
+                <form action="/create_post" method="POST" enctype="multipart/form-data">
+                    <input type="text" name="title" placeholder="Заголовок поста" required>
+                    <div class="editor-tools">
+                        <button type="button" class="tool-btn" onclick="insertTag('*')">Курсив</button>
+                        <button type="button" class="tool-btn" onclick="insertTag('**')">Жирный</button>
+                    </div>
+                    <textarea id="editor-textarea" name="content" placeholder="Напиши текст поста здесь..." required></textarea>
+                    <input type="file" name="photo" accept="image/*">
+                    <button type="submit" class="btn">Опубликовать</button>
+                </form>
+            </div>
+
+
+        <!-- ВКЛАДКА 3: МОЙ ПРОФИЛЬ -->
+        {% elif tab == 'profile' %}
+            <h2>Профиль</h2>
+            <div class="card profile-card">
+                <img src="{{ url_for('static', filename='uploads/' + user_data.avatar) }}" class="big-avatar" onerror="this.src='https://placeholder.com'">
+                <h3>@{{ username }}</h3>
+                <div class="stats">
+                    <div>Подписчики: {{ followers[0] if followers is iterable else followers }}</div>
+                    <div>Подписки: {{ following[0] if following is iterable else following }}</div>
+                </div>
+                <div class="medal-badge">{{ medal }}</div>
+                <p style="color: #495057; font-style: italic; margin-top:15px; padding: 0 10px;">{{ user_data.bio }}</p>
+                <a href="/logout" style="color: #dc3545; font-size: 14px; font-weight: bold; display:block; margin-top:15px; text-decoration: none;">Выйти из аккаунта</a>
+            </div>
+
+
+            <h3>Настройки профиля</h3>
+            <div class="card">
+                <form action="/update_profile" method="POST" enctype="multipart/form-data">
+                    <label style="font-size: 14px; color: #555; display:block; margin-bottom:8px; font-weight:bold;">Загрузить аватарку:</label>
+                    <input type="file" name="avatar" accept="image/*" style="border:none; padding:0; margin-bottom:20px;">
+                    <label style="font-size: 14px; color: #555; display:block; margin-bottom:8px; font-weight:bold;">Обо мне:</label>
+                    <textarea name="bio" style="height: 60px; margin-bottom:20px;">{{ user_data.bio }}</textarea>
+                    <button type="submit" class="btn" style="background-color: #28a745;">Сохранить изменения</button>
+                </form>
+            </div>
+
+
+            <h3>Мои публикации</h3>
+            {% for post in posts %}
+                <div class="post">
+                    <h3 class="post-title">{{ post.title }}</h3>
+                    <div class="post-content">{{ post.content | safe }}</div>
+                    {% if post.image_path %}
+                        <img src="{{ url_for('static', filename='uploads/' + post.image_path) }}" class="post-img">
+                    {% endif %}
+                    <button class="star-button {% if post.user_starred %}active{% endif %}" onclick="toggleStar(this, {{ post.id }})">
+                        ⭐ <span class="star-count">{{ post.stars_count[0] if post.stars_count is iterable else post.stars_count }}</span>
+                    </button>
+                </div>
+            {% endfor %}
+
+
+        <!-- ПРОСМОТР ЧУЖОГО ПРОФИЛЯ -->
+        {% elif tab == 'view_profile' %}
+            <h2>Профиль автора</h2>
+            <div class="card profile-card">
+                <img src="{{ url_for('static', filename='uploads/' + user_data.avatar) }}" class="big-avatar" onerror="this.src='https://placeholder.com'">
+                <h3>@{{ target_username }}</h3>
+                <div class="stats">
+                    <div>Подписчики: {{ followers[0] if followers is iterable else followers }}</div>
+                </div>
+                <div class="medal-badge">{{ medal }}</div>
+                <p style="color: #495057; font-style: italic; margin-top:15px; padding: 0 10px;">{{ user_data.bio }}</p>
+                
+                <form action="/follow/{{ target_username }}" method="POST" style="margin-top:15px;">
+                    <button type="submit" class="btn" style="background-color: {% if is_following %}#6c757d{% else %}#007bff{% endif %}; border-radius:20px; padding: 8px 25px;">
+                        {% if is_following %}Отписаться{% else %}Подписаться{% endif %}
+                    </button>
+                </form>
+            </div>
+
+
+            <h3>Публикации автора</h3>
+            {% for post in posts %}
+                <div class="post">
+                    <h3 class="post-title">{{ post.title }}</h3>
+                    <div class="post-content">{{ post.content | safe }}</div>
+                    {% if post.image_path %}
+                        <img src="{{ url_for('static', filename='uploads/' + post.image_path) }}" class="post-img">
+                    {% endif %}
+                    <button class="star-button {% if post.user_starred %}active{% endif %}" onclick="toggleStar(this, {{ post.id }})">
+                        ⭐ <span class="star-count">{{ post.stars_count[0] if post.stars_count is iterable else post.stars_count }}</span>
+                    </button>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+
+    </div>
+
+
+    <div class="bottom-nav">
+        <a href="/feed" class="nav-item {% if tab == 'feed' or tab == 'view_profile' %}active{% endif %}">Лента</a>
+        <a href="/create" class="nav-item {% if tab == 'create' %}active{% endif %}">Пост</a>
+        <a href="/profile" class="nav-item {% if tab == 'profile' %}active{% endif %}">Профиль</a>
+    </div>
+
+
+    <script>
+        function insertTag(tag) {
+            const textarea = document.getElementById('editor-textarea');
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const text = textarea.value;
+            textarea.value = text.substring(0, start) + tag + text.substring(start, end) + tag + text.substring(end);
+            textarea.focus();
+        }
+
+
+        function toggleStar(button, postId) {
+            fetch('/star/' + postId, { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.action === 'starred') {
+                        button.classList.add('active');
+                    } else {
+                        button.classList.remove('active');
+                    }
+                    // Обновляем циферку внутри счетчика звезд
+                    button.querySelector('.star-count').innerText = data.count[0] !== undefined ? data.count[0] : data.count;
+                });
+        }
+    </script>
+</body>
+</html>
+

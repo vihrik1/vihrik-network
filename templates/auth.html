@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Вход / Регистрация</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; text-align: center; padding: 50px; }
+        .container { background: white; padding: 30px; border-radius: 10px; max-width: 400px; margin: 0 auto; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        input { width: 90%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; }
+        .btn { display: inline-block; width: 95%; padding: 10px; color: white; background-color: #007bff; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; }
+        .btn-reg { background-color: #28a745; margin-top: 15px; }
+        .error { color: red; margin-bottom: 10px; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Если сайт захочет показать ошибку (например, ник занят), она выведется тут -->
+        {% if error %}
+            <div class="error">{{ error }}</div>
+        {% endif %}
+
+
+        <h2>Войти в аккаунт</h2>
+        <form action="/login" method="POST">
+            <input type="text" name="username" placeholder="Твой уникальный ник" required>
+            <input type="password" name="password" placeholder="Пароль" required>
+            <button type="submit" class="btn">Войти</button>
+        </form>
+
+
+        <hr style="margin: 20px 0; border: 0; border-top: 1px solid #eee;">
+
+
+        <h2>Создать новый аккаунт</h2>
+        <form action="/register" method="POST">
+            <input type="text" name="username" placeholder="Придумай уникальный ник" required>
+            <input type="password" name="password" placeholder="Придумай пароль" required>
+            <button type="submit" class="btn btn-reg">Зарегистрироваться</button>
+        </form>
+    </div>
+</body>
+</html>
+
